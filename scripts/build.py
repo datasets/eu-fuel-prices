@@ -48,7 +48,7 @@ def read(wb, sheet, tag):
             continue
         d = r[0].date().isoformat()
         for (cc, prod), i in cols.items():
-            if isinstance(r[i], (int, float)):
+            if isinstance(r[i], (int, float)) and r[i] != 0:  # a few source cells are 0 for missing
                 out[(d, cc, prod)] = r[i] / PRODUCTS[prod][1]
     return out
 
