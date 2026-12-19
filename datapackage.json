@@ -1,0 +1,214 @@
+{
+  "name": "eu-fuel-prices",
+  "title": "Petrol and Diesel Prices in EU Countries, Weekly since 2005",
+  "description": "EU pump prices hit records in 2022 and again in September 2026, when petrol averaged €2.10 a litre and diesel €2.24; by mid-December they had fallen to €1.74 and €1.90. Weekly prices of petrol, diesel, heating oil, LPG and heavy fuel oil in every EU country since 2005, with and without taxes, from the European Commission's Weekly Oil Bulletin. Updated weekly.",
+  "licenses": [
+    {
+      "name": "CC-BY-4.0",
+      "path": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "European Commission Weekly Oil Bulletin: \"Reproduction is authorised provided the source is acknowledged\" (Commission reuse policy, Decision 2011/833/EU)"
+    }
+  ],
+  "sources": [
+    {
+      "title": "European Commission, Directorate-General for Energy, Weekly Oil Bulletin (price history)",
+      "path": "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en"
+    }
+  ],
+  "upkeep": {
+    "mode": "living",
+    "refresh": "weekly",
+    "workflow": ".github/workflows/update.yml"
+  },
+  "status": "monitored",
+  "resources": [
+    {
+      "name": "fuel-prices",
+      "path": "data/fuel-prices.csv",
+      "title": "Weekly consumer prices of oil products by EU country, euros",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "primaryKey": [
+          "date",
+          "country_code"
+        ],
+        "fields": [
+          {
+            "name": "date",
+            "type": "date",
+            "description": "Monday of the week the prices refer to."
+          },
+          {
+            "name": "country_code",
+            "type": "string",
+            "description": "Two-letter code as used in the bulletin (GR for Greece, UK for the United Kingdom); EU and EUR are the EU and euro-area averages weighted by consumption."
+          },
+          {
+            "name": "country",
+            "type": "string",
+            "description": "Country name, or European Union / Euro area."
+          },
+          {
+            "name": "petrol_with_tax",
+            "type": "number",
+            "description": "Price of Euro-super 95 petrol at the pump, including duties and taxes, euros per litre."
+          },
+          {
+            "name": "diesel_with_tax",
+            "type": "number",
+            "description": "Price of diesel (automotive gas oil) at the pump, including duties and taxes, euros per litre."
+          },
+          {
+            "name": "heating_oil_with_tax",
+            "type": "number",
+            "description": "Price of heating gas oil, delivered (2,000 to 5,000 litres), including duties and taxes, euros per litre."
+          },
+          {
+            "name": "lpg_with_tax",
+            "type": "number",
+            "description": "Price of LPG motor fuel, including duties and taxes, euros per litre."
+          },
+          {
+            "name": "fuel_oil_low_sulphur_with_tax",
+            "type": "number",
+            "description": "Price of heavy fuel oil, sulphur 1% or less, including duties and taxes, euros per tonne. For heavy fuel oil the taxed price excludes VAT."
+          },
+          {
+            "name": "fuel_oil_high_sulphur_with_tax",
+            "type": "number",
+            "description": "Price of heavy fuel oil, sulphur over 1%, including duties and taxes, euros per tonne. For heavy fuel oil the taxed price excludes VAT."
+          },
+          {
+            "name": "petrol_without_tax",
+            "type": "number",
+            "description": "Price of Euro-super 95 petrol at the pump, before duties and taxes, euros per litre."
+          },
+          {
+            "name": "diesel_without_tax",
+            "type": "number",
+            "description": "Price of diesel (automotive gas oil) at the pump, before duties and taxes, euros per litre."
+          },
+          {
+            "name": "heating_oil_without_tax",
+            "type": "number",
+            "description": "Price of heating gas oil, delivered (2,000 to 5,000 litres), before duties and taxes, euros per litre."
+          },
+          {
+            "name": "lpg_without_tax",
+            "type": "number",
+            "description": "Price of LPG motor fuel, before duties and taxes, euros per litre."
+          },
+          {
+            "name": "fuel_oil_low_sulphur_without_tax",
+            "type": "number",
+            "description": "Price of heavy fuel oil, sulphur 1% or less, before duties and taxes, euros per tonne."
+          },
+          {
+            "name": "fuel_oil_high_sulphur_without_tax",
+            "type": "number",
+            "description": "Price of heavy fuel oil, sulphur over 1%, before duties and taxes, euros per tonne."
+          }
+        ]
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "eu-pump-prices",
+      "title": "EU pump prices hit records in 2022 and again in 2026",
+      "description": "Average price of petrol (Euro-super 95) and diesel at the pump in the EU, including taxes, euros per litre, weekly since 2005, weighted by consumption (European Commission Weekly Oil Bulletin). Not adjusted for inflation.",
+      "resources": [
+        "fuel-prices"
+      ],
+      "specType": "vega-lite",
+      "spec": {
+        "width": "container",
+        "height": 320,
+        "transform": [
+          {
+            "filter": "datum.country_code == 'EU'"
+          },
+          {
+            "fold": [
+              "petrol_with_tax",
+              "diesel_with_tax"
+            ],
+            "as": [
+              "k",
+              "v"
+            ]
+          },
+          {
+            "filter": "datum.v != null && datum.v !== ''"
+          },
+          {
+            "calculate": "toNumber(datum.v)",
+            "as": "price"
+          },
+          {
+            "calculate": "datum.k == 'petrol_with_tax' ? 'Petrol' : 'Diesel'",
+            "as": "Fuel"
+          }
+        ],
+        "mark": {
+          "type": "line",
+          "strokeWidth": 1.5
+        },
+        "encoding": {
+          "x": {
+            "field": "date",
+            "type": "temporal",
+            "axis": {
+              "title": null,
+              "format": "%Y",
+              "tickCount": 11
+            }
+          },
+          "y": {
+            "field": "price",
+            "type": "quantitative",
+            "scale": {
+              "domainMin": 0
+            },
+            "axis": {
+              "title": "Euros per litre, including taxes"
+            }
+          },
+          "color": {
+            "field": "Fuel",
+            "type": "nominal",
+            "title": null,
+            "scale": {
+              "domain": [
+                "Petrol",
+                "Diesel"
+              ],
+              "range": [
+                "#c2410c",
+                "#111827"
+              ]
+            }
+          },
+          "tooltip": [
+            {
+              "field": "date",
+              "type": "temporal",
+              "format": "%d %b %Y",
+              "title": "Week of"
+            },
+            {
+              "field": "Fuel"
+            },
+            {
+              "field": "price",
+              "type": "quantitative",
+              "format": ".2f",
+              "title": "€ per litre"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
